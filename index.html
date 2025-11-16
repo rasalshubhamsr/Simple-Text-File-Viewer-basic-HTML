@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Text File Viewer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem; }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; }
+    .panel { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; }
+    .row { display: flex; gap: 0.5rem; align-items: center; }
+    input[type="file"] { flex: 1; }
+    button { padding: 0.5rem 1rem; cursor: pointer; }
+    pre { white-space: pre-wrap; word-wrap: break-word; background: #f7f7f7; border: 1px solid #eee; padding: 1rem; border-radius: 6px; }
+    .error { color: #b00020; }
+    footer { margin-top: 2rem; color: #666; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Simple Text File Viewer</h1>
+    <p>Upload a .txt file, and its contents will be displayed below.</p>
+
+    <div class="panel">
+      <div class="row">
+        <input id="fileInput" type="file" accept=".txt,text/plain" />
+        <button id="uploadBtn">Upload</button>
+      </div>
+      <p id="status" class="error" style="display:none;"></p>
+    </div>
+
+    <h2>Contents</h2>
+    <pre id="output" aria-live="polite"></pre>
+
+    <footer>
+      <p>API endpoints: <code>POST /upload</code>, <code>GET /health</code></p>
+    </footer>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const statusEl = document.getElementById('status');
+    const outputEl = document.getElementById('output');
+
+    function setStatus(msg, isError = true) {
+      statusEl.style.display = msg ? 'block' : 'none';
+      statusEl.textContent = msg || '';
+      statusEl.classList.toggle('error', isError);
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+      setStatus('');
+      outputEl.textContent = '';
+
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        setStatus('Please choose a .txt file to upload.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file, file.name);
+
+      try {
+        const resp = await fetch('/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!resp.ok) {
+          let errText = 'Upload failed';
+          try { errText = (await resp.json()).detail || errText; } catch {}
+          setStatus(errText);
+          return;
+        }
+
+        const text = await resp.text();
+        outputEl.textContent = text;
+      } catch (e) {
+        setStatus('Network error. Is the server running?');
+      }
+    });
+  </script>
+</body>
+</html>
